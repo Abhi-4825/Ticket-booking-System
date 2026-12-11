@@ -10,6 +10,7 @@ from sqlalchemy import (
 from sqlalchemy.sql import func
 
 from app.db.base import base
+from sqlalchemy.orm import relationship
 
 
 class Event(base):
@@ -53,8 +54,11 @@ class Event(base):
 
     available_seats = Column(Integer, nullable=False)
 
+    bookings = relationship("Booking", back_populates="event")
+
     created_at = Column(
         DateTime(timezone=True),
         server_default=func.now(),
         nullable=False
     )
+    

@@ -9,7 +9,7 @@ from sqlalchemy import (
     CheckConstraint
 )
 from sqlalchemy.sql import func
-
+from sqlalchemy.orm import relationship
 from app.db.base import base
 
 
@@ -48,6 +48,10 @@ class Booking(base):
     ticket_count = Column(Integer, nullable=False)
 
     price_at_booking = Column(Numeric(10, 2), nullable=False)
+
+    user = relationship("User", back_populates="bookings")
+
+    event = relationship("Event", back_populates="bookings")
 
     booking_time = Column(
         DateTime(timezone=True),
