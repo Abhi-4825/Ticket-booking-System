@@ -10,6 +10,9 @@ from app.core.dependencies import get_current_admin
 from datetime import datetime, timezone
 from app.models.booking import Booking
 from app.schemas.seat import AddSeatsRequest
+from app.models.booking import Booking
+from app.schemas.booking import BookingCreate, BookingResponse
+from app.core.dependencies import get_current_admin,get_current_user
 
 router = APIRouter(prefix="/events", tags=["Events"])
 
@@ -197,3 +200,69 @@ def add_event_seats(
     db.refresh(event)
 
     return event
+
+@router.post(
+    "/{event_id}/book",
+    response_model=BookingResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def book_event(
+    event_id: int,
+    booking_data: BookingCreate,
+    db: Session = Depends(get_db),
+    current_user=Depends(get_current_user)
+):
+    event = db.query(Event).filter(Event.id == event_id).first()
+
+    if not event:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found"
+        )
+
+    if event.event_date <= datetime.now(timezone.utc):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot book a past event"
+        )
+
+    # Atomically reserve seats to prevent overselling.
+    updated_rows = db.query(Event).filter(
+        Event.id == event_id,
+        Event.available_seats >= booking_data.ticket_count
+    ).update(
+        {
+            Event.available_seats:
+                Event.available_seats - booking_data.ticket_count
+        },
+        synchronize_session=False
+    )
+
+    if updated_rows == 0:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Not enough seats available"
+        )
+
+    booking = Booking(
+        user_id=current_user.id,
+        event_id=event.id,
+        ticket_count=booking_data.ticket_count,
+        price_at_booking=event.ticket_price,
+        status="CONFIRMED"
+    )
+
+    db.add(booking)
+
+    try:
+        db.commit()
+        db.refresh(booking)
+    except Exception:
+        db.rollback()
+        raise
+
+    return booking
+
+
+
