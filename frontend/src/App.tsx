@@ -1,10 +1,11 @@
-import { BrowserRouter, Link, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { AdminEventFormPage } from './pages/AdminEventFormPage';
 import { AdminManageEventsPage } from './pages/AdminManageEventsPage';
 import { AdminOverviewPage } from './pages/AdminOverviewPage';
+import { EventDetailsPage } from './pages/EventDetailsPage';
 import { ExploreEventsPage } from './pages/ExploreEventsPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
@@ -22,16 +23,6 @@ function PagePlaceholder({ title, description }: { title: string; description: s
         </div>
       </section>
     </AppShell>
-  );
-}
-
-function EventDetailsPlaceholder() {
-  const { eventId } = useParams<{ eventId: string }>();
-  return (
-    <PagePlaceholder
-      title={`Event #${eventId ?? ''}`}
-      description="The Event Details page will be implemented in the next task."
-    />
   );
 }
 
@@ -54,7 +45,7 @@ export function App() {
             path="/events/:eventId"
             element={
               <ProtectedRoute>
-                <EventDetailsPlaceholder />
+                <EventDetailsPage />
               </ProtectedRoute>
             }
           />
