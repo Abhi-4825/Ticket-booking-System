@@ -92,3 +92,49 @@ def list_upcoming_events(
         query = query.filter(Event.ticket_price <= max_price)
 
     return query.order_by(Event.event_date.asc()).all()
+
+
+@router.put(
+    "/{event_id}",
+    response_model=EventResponse,
+    status_code=status.HTTP_200_OK
+)
+def update_event(
+    event_id: int,
+    event_data: EventCreate,
+    db: Session = Depends(get_db),
+    current_admin=Depends(get_current_admin)
+):
+    event = db.query(Event).filter(Event.id == event_id).first()
+
+    if not event:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found"
+        )
+
+    existing_event = db.query(Event).filter(
+        Event.event_code == event_data.event_code,
+        Event.id != event_id
+    ).first()
+
+    if existing_event:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Event code already exists"
+        )
+
+    for field, value in event_data.model_dump().items():
+        setattr(event, field, value)
+
+    try:
+        db.commit()
+        db.refresh(event)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Event code already exists"
+        )
+
+    return event
