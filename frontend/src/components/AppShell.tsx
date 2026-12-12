@@ -10,7 +10,7 @@ interface NavItem {
 
 const PRIMARY_NAV_ITEMS: NavItem[] = [
   { to: '/events', label: 'Explore Events', icon: 'explore' },
-  { to: '/bookings', label: 'My Bookings', icon: 'receipt_long' },
+  { to: '/my-bookings', label: 'My Bookings', icon: 'receipt_long' },
 ];
 
 function getUserInitials(fullName?: string, email?: string): string {

@@ -188,7 +188,7 @@ export function BookingConfirmationPage() {
                   Explore Events
                 </Link>
                 <Link
-                  to="/bookings"
+                  to="/my-bookings"
                   className="px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg transition-colors duration-state-change"
                 >
                   View My Bookings
@@ -302,7 +302,7 @@ export function BookingConfirmationPage() {
                   <span className="font-label text-label-lg">Explore More Events</span>
                 </Link>
                 <Link
-                  to="/bookings"
+                  to="/my-bookings"
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change"
                 >
                   <span className="font-label text-label-lg">View My Bookings</span>

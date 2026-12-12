@@ -7,12 +7,13 @@ from app.db.database import get_db
 from app.models.event import Event
 from app.schemas.event import EventCreate, EventResponse
 from app.core.dependencies import get_current_admin
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone,timedelta
 from app.models.booking import Booking
 from app.schemas.seat import AddSeatsRequest
-from app.models.booking import Booking
-from app.schemas.booking import BookingCreate, BookingResponse
-from app.core.dependencies import get_current_admin,get_current_user
+from app.schemas.booking import BookingResponse,BookingCreate
+
+from app.core.dependencies import get_current_user
+
 
 router = APIRouter(prefix="/events", tags=["Events"])
 
@@ -145,7 +146,6 @@ def update_event(
     return event
 
 
-
 @router.delete(
     "/{event_id}",
     status_code=status.HTTP_204_NO_CONTENT
@@ -164,14 +164,21 @@ def delete_event(
         )
 
     existing_booking = db.query(Booking).filter(
-        Booking.event_id == event_id
+        Booking.event_id == event_id,
+        Booking.status == "CONFIRMED"
     ).first()
 
     if existing_booking:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Cannot delete an event with existing bookings"
+            detail="Cannot delete an event with active bookings"
         )
+
+    # Remove cancelled bookings before deleting the event.
+    db.query(Booking).filter(
+        Booking.event_id == event_id,
+        Booking.status == "CANCELLED"
+    ).delete(synchronize_session=False)
 
     db.delete(event)
     db.commit()
@@ -226,7 +233,6 @@ def book_event(
             detail="Cannot book a past event"
         )
 
-    # Atomically reserve seats to prevent overselling.
     updated_rows = db.query(Event).filter(
         Event.id == event_id,
         Event.available_seats >= booking_data.ticket_count
@@ -263,6 +269,4 @@ def book_event(
         raise
 
     return booking
-
-
 

@@ -21,3 +21,9 @@ export async function getMyBookingById(bookingId: number): Promise<BookingRespon
   const bookings = await getMyBookings();
   return bookings.find((b) => b.id === bookingId) ?? null;
 }
+
+export async function cancelBooking(bookingId: number): Promise<BookingResponse> {
+  return apiRequest<BookingResponse>(`/bookings/${bookingId}/cancel`, {
+    method: 'POST',
+  });
+}

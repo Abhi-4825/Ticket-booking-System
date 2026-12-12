@@ -1,5 +1,4 @@
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
-import { AppShell } from './components/AppShell';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import { AdminEventFormPage } from './pages/AdminEventFormPage';
@@ -9,23 +8,8 @@ import { BookingConfirmationPage } from './pages/BookingConfirmationPage';
 import { EventDetailsPage } from './pages/EventDetailsPage';
 import { ExploreEventsPage } from './pages/ExploreEventsPage';
 import { LoginPage } from './pages/LoginPage';
+import { MyBookingsPage } from './pages/MyBookingsPage';
 import { RegisterPage } from './pages/RegisterPage';
-
-function PagePlaceholder({ title, description }: { title: string; description: string }) {
-  return (
-    <AppShell>
-      <section className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-8 shadow-sm flex flex-col gap-3 max-w-xl">
-        <h1 className="font-headline text-headline-md text-light-on-surface">{title}</h1>
-        <p className="font-body text-body-md text-light-on-surface-variant">{description}</p>
-        <div>
-          <Link to="/events" className="font-label text-label-lg text-light-primary hover:underline">
-            Back to Explore Events
-          </Link>
-        </div>
-      </section>
-    </AppShell>
-  );
-}
 
 export function App() {
   return (
@@ -59,16 +43,14 @@ export function App() {
             }
           />
           <Route
-            path="/bookings"
+            path="/my-bookings"
             element={
               <ProtectedRoute>
-                <PagePlaceholder
-                  title="My Bookings"
-                  description="The My Bookings page will be implemented in a later task."
-                />
+                <MyBookingsPage />
               </ProtectedRoute>
             }
           />
+          <Route path="/bookings" element={<Navigate to="/my-bookings" replace />} />
           <Route
             path="/admin"
             element={
