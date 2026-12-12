@@ -7,7 +7,7 @@ from app.db.database import get_db
 from app.models.event import Event
 from app.schemas.event import EventCreate, EventResponse
 from app.core.dependencies import get_current_admin
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from app.models.booking import Booking
 from app.schemas.seat import AddSeatsRequest
 from app.models.booking import Booking
