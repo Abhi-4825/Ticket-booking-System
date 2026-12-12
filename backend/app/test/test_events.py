@@ -711,14 +711,131 @@ def test_booking_preserves_price_at_booking_time(client, db_session):
 
     assert float(booking.price_at_booking) == 499.00
 
+def test_user_can_view_own_bookings(client, db_session):
+    user = create_user(db_session, role="user")
+
+    event = create_event(
+        db_session,
+        "MYBOOK001",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
+
+    booking = Booking(
+        user_id=user.id,
+        event_id=event.id,
+        ticket_count=2,
+        price_at_booking=499.00,
+        status="CONFIRMED"
+    )
+
+    db_session.add(booking)
+    db_session.commit()
+
+    response = client.get(
+        "/api/v1/bookings/me",
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert len(data) == 1
+    assert data[0]["event_id"] == event.id
+    assert data[0]["ticket_count"] == 2
+    assert data[0]["status"] == "CONFIRMED"
+    assert float(data[0]["price_at_booking"]) == 499.00
+
+def test_my_bookings_requires_authentication(client):
+    response = client.get("/api/v1/bookings/me")
+
+    assert response.status_code == 401
+
+def test_user_cannot_view_another_users_bookings(client, db_session):
+    user1 = create_user(db_session, role="user")
+    user2 = User(
+        full_name="Another User",
+        email="another@example.com",
+        password_hash="dummy_hash",
+        role="user"
+    )
+    db_session.add(user2)
+    db_session.commit()
+    db_session.refresh(user2)
+
+    event = create_event(
+        db_session,
+        "MYBOOK002",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
+
+    booking = Booking(
+        user_id=user2.id,
+        event_id=event.id,
+        ticket_count=2,
+        price_at_booking=499.00,
+        status="CONFIRMED"
+    )
+    db_session.add(booking)
+    db_session.commit()
+
+    response = client.get(
+        "/api/v1/bookings/me",
+        headers=get_auth_headers(user1)
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
 
 
+def test_user_can_view_multiple_bookings(client, db_session):
+    user = create_user(db_session, role="user")
 
+    event1 = create_event(
+        db_session,
+        "MYBOOK003",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
 
+    event2 = create_event(
+        db_session,
+        "MYBOOK004",
+        datetime.now(timezone.utc) + timedelta(days=15)
+    )
 
+    booking1 = Booking(
+        user_id=user.id,
+        event_id=event1.id,
+        ticket_count=2,
+        price_at_booking=499.00,
+        status="CONFIRMED"
+    )
 
+    booking2 = Booking(
+        user_id=user.id,
+        event_id=event2.id,
+        ticket_count=3,
+        price_at_booking=799.00,
+        status="CONFIRMED"
+    )
 
+    db_session.add_all([booking1, booking2])
+    db_session.commit()
 
+    response = client.get(
+        "/api/v1/bookings/me",
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert len(data) == 2
+    assert {item["event_id"] for item in data} == {
+        event1.id,
+        event2.id
+    }
 
 
 
