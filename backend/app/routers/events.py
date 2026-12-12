@@ -49,15 +49,46 @@ def create_event(
 
 
 
+
 @router.get("", response_model=list[EventResponse])
-def list_upcoming_events(db: Session = Depends(get_db)):
+def list_upcoming_events(
+    name: str | None = None,
+    venue: str | None = None,
+    category: str | None = None,
+    event_date: datetime | None = None,
+    min_price: float | None = None,
+    max_price: float | None = None,
+    db: Session = Depends(get_db)
+):
     current_time = datetime.now(timezone.utc)
 
-    events = (
-        db.query(Event)
-        .filter(Event.event_date > current_time)
-        .order_by(Event.event_date.asc())
-        .all()
+    query = db.query(Event).filter(
+        Event.event_date > current_time
     )
 
-    return events
+    if name:
+        query = query.filter(Event.name.ilike(f"%{name}%"))
+
+    if venue:
+        query = query.filter(Event.venue.ilike(f"%{venue}%"))
+
+    if category:
+        query = query.filter(Event.category.ilike(f"%{category}%"))
+
+    if event_date:
+        query = query.filter(
+            Event.event_date >= event_date.replace(
+                hour=0, minute=0, second=0, microsecond=0
+            ),
+            Event.event_date < event_date.replace(
+                hour=0, minute=0, second=0, microsecond=0
+            ) + timedelta(days=1)
+        )
+
+    if min_price is not None:
+        query = query.filter(Event.ticket_price >= min_price)
+
+    if max_price is not None:
+        query = query.filter(Event.ticket_price <= max_price)
+
+    return query.order_by(Event.event_date.asc()).all()
