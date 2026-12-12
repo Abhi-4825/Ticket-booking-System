@@ -1,0 +1,47 @@
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+
+from app.db.database import get_db
+from app.models.event import Event
+from app.schemas.event import EventCreate, EventResponse
+from app.core.dependencies import get_current_admin
+
+router = APIRouter(prefix="/events", tags=["Events"])
+
+
+@router.post(
+    "",
+    response_model=EventResponse,
+    status_code=status.HTTP_201_CREATED
+)
+def create_event(
+    event_data: EventCreate,
+    db: Session = Depends(get_db),
+    current_admin=Depends(get_current_admin)
+):
+    existing_event = db.query(Event).filter(
+        Event.event_code == event_data.event_code
+    ).first()
+
+    if existing_event:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Event code already exists"
+        )
+
+    new_event = Event(**event_data.model_dump())
+
+    try:
+        db.add(new_event)
+        db.commit()
+        db.refresh(new_event)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Event code already exists"
+        )
+
+    return new_event
