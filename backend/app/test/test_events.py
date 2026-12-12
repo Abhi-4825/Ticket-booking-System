@@ -1128,7 +1128,47 @@ def test_cancelled_seats_can_be_booked_again(client, db_session):
     assert event.available_seats == 98
 
 
+def test_cancellation_updates_booking_only_once(client, db_session):
+    user = create_user(db_session, role="user")
 
+    event = create_event(
+        db_session,
+        "CANCEL010",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
+
+    event.available_seats = 98
+
+    booking = Booking(
+        user_id=user.id,
+        event_id=event.id,
+        ticket_count=2,
+        price_at_booking=499.00,
+        status="CONFIRMED"
+    )
+
+    db_session.add(booking)
+    db_session.commit()
+    db_session.refresh(booking)
+
+    response1 = client.post(
+        f"/api/v1/bookings/{booking.id}/cancel",
+        headers=get_auth_headers(user)
+    )
+
+    response2 = client.post(
+        f"/api/v1/bookings/{booking.id}/cancel",
+        headers=get_auth_headers(user)
+    )
+
+    assert response1.status_code == 200
+    assert response2.status_code == 400
+
+    db_session.refresh(booking)
+    db_session.refresh(event)
+
+    assert booking.status == "CANCELLED"
+    assert event.available_seats == 100
 
 
 
