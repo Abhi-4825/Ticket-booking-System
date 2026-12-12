@@ -102,3 +102,53 @@ def test_unauthenticated_user_cannot_create_event(client):
     response = client.post("/api/v1/events", json=event_data)
 
     assert response.status_code == 401    
+
+
+def test_duplicate_event_code_is_rejected(client, db_session):
+    admin = create_user(db_session, "admin")
+
+    event_data = {
+        "event_code": "DUPLICATE01",
+        "name": "Tech Conference",
+        "venue": "Delhi",
+        "category": "Technology",
+        "event_date": "2027-06-15T10:00:00+05:30",
+        "ticket_price": 499.00,
+        "total_seats": 100,
+        "available_seats": 100
+    }
+
+    headers = get_auth_headers(admin)
+
+    first_response = client.post(
+        "/api/v1/events", json=event_data, headers=headers
+    )
+    second_response = client.post(
+        "/api/v1/events", json=event_data, headers=headers
+    )
+
+    assert first_response.status_code == 201
+    assert second_response.status_code == 409    
+
+
+def test_event_with_invalid_data_is_rejected(client, db_session):
+    admin = create_user(db_session, "admin")
+
+    event_data = {
+        "event_code": "INVALID01",
+        "name": "Tech Conference",
+        "venue": "Delhi",
+        "category": "Technology",
+        "event_date": "2027-06-15T10:00:00+05:30",
+        "ticket_price": -100,
+        "total_seats": 100,
+        "available_seats": 100
+    }
+
+    response = client.post(
+        "/api/v1/events",
+        json=event_data,
+        headers=get_auth_headers(admin)
+    )
+
+    assert response.status_code == 422
