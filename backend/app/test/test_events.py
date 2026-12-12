@@ -215,3 +215,84 @@ def test_list_events_when_no_events_exist(client):
 
     assert response.status_code == 200
     assert response.json() == []        
+
+def test_search_events_by_name(client, db_session):
+    future_date = datetime.now(timezone.utc) + timedelta(days=10)
+
+    matching_event = create_event(
+        db_session, "SEARCH01", future_date
+    )
+    matching_event.name = "Python Conference"
+
+    non_matching_event = create_event(
+        db_session, "SEARCH02", future_date
+    )
+    non_matching_event.name = "Music Festival"
+
+    db_session.commit()
+
+    response = client.get(
+        "/api/v1/events",
+        params={"name": "Python"}
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["event_code"] == "SEARCH01"
+
+def test_filter_events_by_category(client, db_session):
+    future_date = datetime.now(timezone.utc) + timedelta(days=10)
+
+    matching_event = create_event(
+        db_session, "CATEGORY01", future_date
+    )
+    matching_event.category = "Music"
+
+    non_matching_event = create_event(
+        db_session, "CATEGORY02", future_date
+    )
+    non_matching_event.category = "Technology"
+
+    db_session.commit()
+
+    response = client.get(
+        "/api/v1/events",
+        params={"category": "Music"}
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["event_code"] == "CATEGORY01"
+
+def test_filter_events_by_price_range(client, db_session):
+    future_date = datetime.now(timezone.utc) + timedelta(days=10)
+
+    cheap_event = create_event(
+        db_session, "PRICE01", future_date
+    )
+    cheap_event.ticket_price = 100
+
+    expensive_event = create_event(
+        db_session, "PRICE02", future_date
+    )
+    expensive_event.ticket_price = 2000
+
+    db_session.commit()
+
+    response = client.get(
+        "/api/v1/events",
+        params={"min_price": 200, "max_price": 1000}
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 0
+
+    
+def test_search_events_with_no_matching_results(client):
+    response = client.get(
+        "/api/v1/events",
+        params={"name": "Nonexistent Event"}
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []        
