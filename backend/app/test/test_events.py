@@ -63,3 +63,42 @@ def test_admin_can_create_event(client, db_session):
     assert response.status_code == 201
     assert response.json()["event_code"] == "TECH2027"
     assert response.json()["available_seats"] == 100
+
+def test_regular_user_cannot_create_event(client, db_session):
+    user = create_user(db_session, "user")
+
+    event_data = {
+        "event_code": "TECH2028",
+        "name": "Tech Conference",
+        "venue": "Delhi",
+        "category": "Technology",
+        "event_date": "2027-06-15T10:00:00+05:30",
+        "ticket_price": 499.00,
+        "total_seats": 100,
+        "available_seats": 100
+    }
+
+    response = client.post(
+        "/api/v1/events",
+        json=event_data,
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 403
+
+
+def test_unauthenticated_user_cannot_create_event(client):
+    event_data = {
+        "event_code": "TECH2029",
+        "name": "Tech Conference",
+        "venue": "Delhi",
+        "category": "Technology",
+        "event_date": "2027-06-15T10:00:00+05:30",
+        "ticket_price": 499.00,
+        "total_seats": 100,
+        "available_seats": 100
+    }
+
+    response = client.post("/api/v1/events", json=event_data)
+
+    assert response.status_code == 401    
