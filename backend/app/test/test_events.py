@@ -1009,10 +1009,123 @@ def test_cannot_cancel_nonexistent_booking(client, db_session):
     assert response.json()["detail"] == "Booking not found"
 
 
+def test_cancelled_booking_does_not_restore_seats_twice(client, db_session):
+    user = create_user(db_session, role="user")
 
+    event = create_event(
+        db_session,
+        "CANCEL007",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
 
+    event.available_seats = 98
 
+    booking = Booking(
+        user_id=user.id,
+        event_id=event.id,
+        ticket_count=2,
+        price_at_booking=499.00,
+        status="CONFIRMED"
+    )
 
+    db_session.add(booking)
+    db_session.commit()
+    db_session.refresh(booking)
+
+    first_response = client.post(
+        f"/api/v1/bookings/{booking.id}/cancel",
+        headers=get_auth_headers(user)
+    )
+
+    second_response = client.post(
+        f"/api/v1/bookings/{booking.id}/cancel",
+        headers=get_auth_headers(user)
+    )
+
+    assert first_response.status_code == 200
+    assert second_response.status_code == 400
+
+    db_session.refresh(event)
+    assert event.available_seats == 100
+
+def test_cancelled_booking_remains_in_booking_history(client, db_session):
+    user = create_user(db_session, role="user")
+
+    event = create_event(
+        db_session,
+        "CANCEL008",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
+
+    booking = Booking(
+        user_id=user.id,
+        event_id=event.id,
+        ticket_count=2,
+        price_at_booking=499.00,
+        status="CANCELLED"
+    )
+
+    db_session.add(booking)
+    db_session.commit()
+
+    response = client.get(
+        "/api/v1/bookings/me",
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["status"] == "CANCELLED"
+
+def test_cancelled_seats_can_be_booked_again(client, db_session):
+    user1 = create_user(db_session, role="user")
+
+    user2 = User(
+        full_name="Second User",
+        email="second_booking@example.com",
+        password_hash="dummy_hash",
+        role="user"
+    )
+    db_session.add(user2)
+    db_session.commit()
+    db_session.refresh(user2)
+
+    event = create_event(
+        db_session,
+        "CANCEL009",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
+
+    event.available_seats = 98
+
+    booking = Booking(
+        user_id=user1.id,
+        event_id=event.id,
+        ticket_count=2,
+        price_at_booking=499.00,
+        status="CONFIRMED"
+    )
+    db_session.add(booking)
+    db_session.commit()
+    db_session.refresh(booking)
+
+    cancel_response = client.post(
+        f"/api/v1/bookings/{booking.id}/cancel",
+        headers=get_auth_headers(user1)
+    )
+
+    assert cancel_response.status_code == 200
+
+    book_response = client.post(
+        f"/api/v1/events/{event.id}/book",
+        json={"ticket_count": 2},
+        headers=get_auth_headers(user2)
+    )
+
+    assert book_response.status_code == 201
+
+    db_session.refresh(event)
+    assert event.available_seats == 98
 
 
 
