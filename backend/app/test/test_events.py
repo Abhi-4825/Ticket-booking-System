@@ -577,19 +577,139 @@ def test_add_seats_to_nonexistent_event(client, db_session):
 
     assert response.status_code == 404
 
+def test_user_can_book_event(client, db_session):
+    user = create_user(db_session, role="user")
+    event = create_event(
+        db_session,
+        "BOOK001",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
 
+    response = client.post(
+        f"/api/v1/events/{event.id}/book",
+        json={"ticket_count": 2},
+        headers=get_auth_headers(user)
+    )
 
+    assert response.status_code == 201
 
+    data = response.json()
 
+    assert data["ticket_count"] == 2
+    assert data["status"] == "CONFIRMED"
+    assert float(data["price_at_booking"]) == 499.00
+    assert data["event_id"] == event.id
+    assert data["user_id"] == user.id
 
+    db_session.refresh(event)
+    assert event.available_seats == 98
 
+def test_booking_requires_authentication(client, db_session):
+    event = create_event(
+        db_session,
+        "BOOK002",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
 
+    response = client.post(
+        f"/api/v1/events/{event.id}/book",
+        json={"ticket_count": 2}
+    )
 
+    assert response.status_code == 401
 
+def test_booking_fails_when_insufficient_seats(client, db_session):
+    user = create_user(db_session, role="user")
+    event = create_event(
+        db_session,
+        "BOOK003",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
 
+    event.available_seats = 1
+    db_session.commit()
 
+    response = client.post(
+        f"/api/v1/events/{event.id}/book",
+        json={"ticket_count": 2},
+        headers=get_auth_headers(user)
+    )
 
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Not enough seats available"
 
+def test_booking_fails_for_past_event(client, db_session):
+    user = create_user(db_session, role="user")
+    event = create_event(
+        db_session,
+        "BOOK004",
+        datetime.now(timezone.utc) - timedelta(days=1)
+    )
+
+    response = client.post(
+        f"/api/v1/events/{event.id}/book",
+        json={"ticket_count": 1},
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Cannot book a past event"
+
+def test_booking_fails_for_nonexistent_event(client, db_session):
+    user = create_user(db_session, role="user")
+
+    response = client.post(
+        "/api/v1/events/99999/book",
+        json={"ticket_count": 1},
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+
+@pytest.mark.parametrize("ticket_count", [0, -1])
+def test_booking_rejects_invalid_ticket_count(client, db_session, ticket_count):
+    user = create_user(db_session, role="user")
+    event = create_event(
+        db_session,
+        "BOOK005",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
+
+    response = client.post(
+        f"/api/v1/events/{event.id}/book",
+        json={"ticket_count": ticket_count},
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 422
+
+def test_booking_preserves_price_at_booking_time(client, db_session):
+    user = create_user(db_session, role="user")
+    event = create_event(
+        db_session,
+        "BOOK006",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
+
+    response = client.post(
+        f"/api/v1/events/{event.id}/book",
+        json={"ticket_count": 2},
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 201
+
+    booking_id = response.json()["id"]
+
+    event.ticket_price = 799.00
+    db_session.commit()
+
+    booking = db_session.query(Booking).filter(
+        Booking.id == booking_id
+    ).first()
+
+    assert float(booking.price_at_booking) == 499.00
 
 
 
