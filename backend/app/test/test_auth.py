@@ -68,3 +68,86 @@ def test_register_user_with_invalid_email(client):
     )
 
     assert response.status_code == 422
+
+
+def test_password_is_stored_as_hash(client, db_session):
+    from app.models.user import User
+
+    client.post(
+        "/api/v1/auth/register",
+        json={
+            "full_name": "Security Test",
+            "email": "security@example.com",
+            "password": "StrongPassword123"
+        }
+    )
+
+    saved_user = db_session.query(User).filter_by(
+        email="security@example.com"
+    ).first()
+
+    assert saved_user is not None
+    assert saved_user.password_hash != "StrongPassword123"
+    assert len(saved_user.password_hash) > 20
+
+
+from app.models.user import User
+from app.core.security import hash_password
+
+
+def test_login_successfully(client, db_session):
+    user = User(
+        full_name="Login User",
+        email="login@example.com",
+        password_hash=hash_password("StrongPassword123"),
+        role="user"
+    )
+
+    db_session.add(user)
+    db_session.commit()
+
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "login@example.com",
+            "password": "StrongPassword123"
+        }
+    )
+
+    assert response.status_code == 200
+    assert "access_token" in response.json()
+    assert response.json()["token_type"] == "bearer"
+
+
+def test_login_with_incorrect_password(client, db_session):
+    user = User(
+        full_name="Login User",
+        email="wrongpass@example.com",
+        password_hash=hash_password("StrongPassword123"),
+        role="user"
+    )
+
+    db_session.add(user)
+    db_session.commit()
+
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "wrongpass@example.com",
+            "password": "WrongPassword123"
+        }
+    )
+
+    assert response.status_code == 401
+
+
+def test_login_with_unregistered_email(client):
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "unknown@example.com",
+            "password": "StrongPassword123"
+        }
+    )
+
+    assert response.status_code == 401
