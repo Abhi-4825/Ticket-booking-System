@@ -7,6 +7,7 @@ from app.db.database import get_db
 from app.models.event import Event
 from app.schemas.event import EventCreate, EventResponse
 from app.core.dependencies import get_current_admin
+from datetime import datetime, timezone
 
 router = APIRouter(prefix="/events", tags=["Events"])
 
@@ -45,3 +46,18 @@ def create_event(
         )
 
     return new_event
+
+
+
+@router.get("", response_model=list[EventResponse])
+def list_upcoming_events(db: Session = Depends(get_db)):
+    current_time = datetime.now(timezone.utc)
+
+    events = (
+        db.query(Event)
+        .filter(Event.event_date > current_time)
+        .order_by(Event.event_date.asc())
+        .all()
+    )
+
+    return events
