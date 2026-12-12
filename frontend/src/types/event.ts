@@ -22,3 +22,14 @@ export interface EventFilterParams {
 export interface AddSeatsPayload {
   seats: number;
 }
+
+export interface EventCreatePayload {
+  event_code: string;
+  name: string;
+  venue: string;
+  category: string;
+  event_date: string;
+  ticket_price: number;
+  total_seats: number;
+  available_seats: number;
+}

@@ -1,6 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getCurrentUser, loginUser } from '../api/auth';
-import { clearStoredToken, getStoredToken, setStoredToken } from '../api/client';
+import {
+  clearStoredToken,
+  getStoredToken,
+  setStoredToken,
+  TOKEN_STORAGE_KEY,
+  UNAUTHORIZED_EVENT,
+} from '../api/client';
 import type { LoginRequest, UserProfile } from '../types/auth';
 
 interface AuthContextValue {
@@ -72,6 +78,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearStoredToken();
     setToken(null);
     setUser(null);
+  }, []);
+
+  useEffect(() => {
+    function handleUnauthorized() {
+      clearStoredToken();
+      setToken(null);
+      setUser(null);
+    }
+
+    function handleStorageChange(event: StorageEvent) {
+      if (event.key === TOKEN_STORAGE_KEY && !event.newValue) {
+        setToken(null);
+        setUser(null);
+      }
+    }
+
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    window.addEventListener('storage', handleStorageChange);
+    return () => {
+      window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+      window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
 
   const value = useMemo<AuthContextValue>(

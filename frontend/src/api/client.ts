@@ -3,6 +3,7 @@ import type { FastApiErrorBody } from '../types/auth';
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 
 export const TOKEN_STORAGE_KEY = 'verve_access_token';
+export const UNAUTHORIZED_EVENT = 'verve:unauthorized';
 
 export class ApiError extends Error {
   status: number;
@@ -28,7 +29,7 @@ function extractErrorMessage(body: FastApiErrorBody | null, status: number): str
   }
 
   if (status === 401) {
-    return 'Invalid email or password.';
+    return 'Your session has expired. Please sign in again.';
   }
   if (status >= 500) {
     return 'Server error. Please try again later.';
@@ -58,7 +59,8 @@ interface RequestOptions extends RequestInit {
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { token, headers, ...rest } = options;
-  const authToken = token !== undefined ? token : getStoredToken();
+  const rawToken = token !== undefined ? token : getStoredToken();
+  const authToken = rawToken?.trim() || null;
 
   const mergedHeaders = new Headers(headers);
   if (!mergedHeaders.has('Content-Type') && rest.body) {
@@ -89,6 +91,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (!response.ok) {
+    if (response.status === 401 && token !== null) {
+      clearStoredToken();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT));
+      }
+    }
     const message = extractErrorMessage(parsedBody as FastApiErrorBody | null, response.status);
     throw new ApiError(message, response.status);
   }

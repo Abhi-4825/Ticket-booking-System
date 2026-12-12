@@ -69,21 +69,23 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <span className="font-label text-label-lg">Manage Events</span>
           </NavLink>
 
-          <span
-            aria-disabled="true"
-            title="Create Event will be available in a future task"
-            className="flex items-center justify-between gap-3 px-3 py-2.5 rounded text-light-on-surface-variant/60 cursor-not-allowed select-none"
+          <NavLink
+            to="/admin/events/new"
+            end
+            onClick={onNavigate}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-3 py-2.5 rounded transition-colors duration-state-change ${
+                isActive
+                  ? 'bg-light-primary-tint text-light-on-primary-tint'
+                  : 'text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface'
+              }`
+            }
           >
-            <span className="flex items-center gap-3">
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                add_box
-              </span>
-              <span className="font-label text-label-lg">Create Event</span>
+            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+              add_box
             </span>
-            <span className="font-label text-label-sm px-1.5 py-0.5 rounded bg-light-surface-container text-light-on-surface-variant">
-              Soon
-            </span>
-          </span>
+            <span className="font-label text-label-lg">Create Event</span>
+          </NavLink>
         </nav>
 
         <div className="pt-4 border-t border-light-outline-variant flex flex-col gap-1">

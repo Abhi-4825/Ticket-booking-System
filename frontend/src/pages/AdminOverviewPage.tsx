@@ -57,17 +57,15 @@ export function AdminOverviewPage() {
             Upcoming event inventory, remaining seat capacity, and platform metrics.
           </p>
         </div>
-        <button
-          type="button"
-          disabled
-          title="Create Event will be available in a future task"
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary opacity-60 cursor-not-allowed self-start"
+        <Link
+          to="/admin/events/new"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change self-start"
         >
           <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
             add
           </span>
           <span className="font-label text-label-lg">Create Event</span>
-        </button>
+        </Link>
       </header>
 
       {/* Error State */}

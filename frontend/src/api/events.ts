@@ -1,5 +1,10 @@
 import { apiRequest } from './client';
-import type { AddSeatsPayload, EventFilterParams, EventItem } from '../types/event';
+import type {
+  AddSeatsPayload,
+  EventCreatePayload,
+  EventFilterParams,
+  EventItem,
+} from '../types/event';
 
 export async function getUpcomingEvents(params: EventFilterParams = {}): Promise<EventItem[]> {
   const searchParams = new URLSearchParams();
@@ -43,4 +48,26 @@ export async function deleteEvent(eventId: number): Promise<void> {
   await apiRequest<void>(`/events/${eventId}`, {
     method: 'DELETE',
   });
+}
+
+export async function createEvent(payload: EventCreatePayload): Promise<EventItem> {
+  return apiRequest<EventItem>('/events', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateEvent(
+  eventId: number,
+  payload: EventCreatePayload
+): Promise<EventItem> {
+  return apiRequest<EventItem>(`/events/${eventId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function getEventById(eventId: number): Promise<EventItem | null> {
+  const events = await getUpcomingEvents();
+  return events.find((item) => item.id === eventId) ?? null;
 }
