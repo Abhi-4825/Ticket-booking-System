@@ -837,18 +837,176 @@ def test_user_can_view_multiple_bookings(client, db_session):
         event2.id
     }
 
+def test_user_can_cancel_own_booking(client, db_session):
+    user = create_user(db_session, role="user")
+
+    event = create_event(
+        db_session,
+        "CANCEL001",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
+
+    event.available_seats = 98
+    db_session.commit()
+
+    booking = Booking(
+        user_id=user.id,
+        event_id=event.id,
+        ticket_count=2,
+        price_at_booking=499.00,
+        status="CONFIRMED"
+    )
+
+    db_session.add(booking)
+    db_session.commit()
+    db_session.refresh(booking)
+
+    response = client.post(
+        f"/api/v1/bookings/{booking.id}/cancel",
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 200
+    assert response.json()["status"] == "CANCELLED"
+
+    db_session.refresh(event)
+    assert event.available_seats == 100
+
+def test_cancellation_requires_authentication(client, db_session):
+    user = create_user(db_session, role="user")
+
+    event = create_event(
+        db_session,
+        "CANCEL002",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
+
+    booking = Booking(
+        user_id=user.id,
+        event_id=event.id,
+        ticket_count=1,
+        price_at_booking=499.00,
+        status="CONFIRMED"
+    )
+
+    db_session.add(booking)
+    db_session.commit()
+    db_session.refresh(booking)
+
+    response = client.post(
+        f"/api/v1/bookings/{booking.id}/cancel"
+    )
+
+    assert response.status_code == 401
+
+def test_user_cannot_cancel_another_users_booking(client, db_session):
+    user1 = create_user(db_session, role="user")
+
+    user2 = User(
+        full_name="Another User",
+        email="another_cancel@example.com",
+        password_hash="dummy_hash",
+        role="user"
+    )
+    db_session.add(user2)
+    db_session.commit()
+    db_session.refresh(user2)
+
+    event = create_event(
+        db_session,
+        "CANCEL003",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
+
+    booking = Booking(
+        user_id=user2.id,
+        event_id=event.id,
+        ticket_count=2,
+        price_at_booking=499.00,
+        status="CONFIRMED"
+    )
+
+    db_session.add(booking)
+    db_session.commit()
+    db_session.refresh(booking)
+
+    response = client.post(
+        f"/api/v1/bookings/{booking.id}/cancel",
+        headers=get_auth_headers(user1)
+    )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "You can only cancel your own bookings"
+
+def test_cannot_cancel_booking_after_event_starts(client, db_session):
+    user = create_user(db_session, role="user")
+
+    event = create_event(
+        db_session,
+        "CANCEL004",
+        datetime.now(timezone.utc) - timedelta(days=1)
+    )
+
+    booking = Booking(
+        user_id=user.id,
+        event_id=event.id,
+        ticket_count=2,
+        price_at_booking=499.00,
+        status="CONFIRMED"
+    )
+
+    db_session.add(booking)
+    db_session.commit()
+    db_session.refresh(booking)
+
+    response = client.post(
+        f"/api/v1/bookings/{booking.id}/cancel",
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Cannot cancel booking after event starts"
+
+def test_cannot_cancel_booking_twice(client, db_session):
+    user = create_user(db_session, role="user")
+
+    event = create_event(
+        db_session,
+        "CANCEL005",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
+
+    booking = Booking(
+        user_id=user.id,
+        event_id=event.id,
+        ticket_count=2,
+        price_at_booking=499.00,
+        status="CANCELLED"
+    )
+
+    db_session.add(booking)
+    db_session.commit()
+    db_session.refresh(booking)
+
+    response = client.post(
+        f"/api/v1/bookings/{booking.id}/cancel",
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Booking is already cancelled"
 
 
+def test_cannot_cancel_nonexistent_booking(client, db_session):
+    user = create_user(db_session, role="user")
 
+    response = client.post(
+        "/api/v1/bookings/99999/cancel",
+        headers=get_auth_headers(user)
+    )
 
-
-
-
-
-
-
-
-
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Booking not found"
 
 
 
