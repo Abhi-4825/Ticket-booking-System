@@ -32,7 +32,8 @@ engine = create_engine(test_db_url)
 TestingSessionLocal = sessionmaker(
     autocommit=False,
     autoflush=False,
-    bind=engine
+    bind=engine,
+    join_transaction_mode="create_savepoint"
 )
 
 

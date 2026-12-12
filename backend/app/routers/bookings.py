@@ -27,6 +27,7 @@ def get_my_bookings(
 
     return bookings
 
+
 @router.post("/{booking_id}/cancel", response_model=BookingResponse)
 def cancel_booking(
     booking_id: int,
@@ -49,12 +50,6 @@ def cancel_booking(
             detail="You can only cancel your own bookings"
         )
 
-    if booking.status == "CANCELLED":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Booking is already cancelled"
-        )
-
     event = db.query(Event).filter(
         Event.id == booking.event_id
     ).first()
@@ -65,12 +60,38 @@ def cancel_booking(
             detail="Cannot cancel booking after event starts"
         )
 
-    event.available_seats += booking.ticket_count
-    booking.status = "CANCELLED"
+    updated_rows = db.query(Booking).filter(
+        Booking.id == booking_id,
+        Booking.user_id == current_user.id,
+        Booking.status == "CONFIRMED"
+    ).update(
+        {"status": "CANCELLED"},
+        synchronize_session=False
+    )
 
-    db.commit()
+    if updated_rows == 0:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Booking is already cancelled"
+        )
+
+    db.query(Event).filter(
+        Event.id == booking.event_id
+    ).update(
+        {
+            Event.available_seats:
+                Event.available_seats + booking.ticket_count
+        },
+        synchronize_session=False
+    )
+
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
     db.refresh(booking)
-
     return booking
-
 
