@@ -50,9 +50,9 @@ Ticket booking systems must prevent overselling under concurrent requests, prese
 The React SPA communicates with the FastAPI REST API over `/api/v1`. In local development, Vite's dev server proxies `/api` requests to `http://127.0.0.1:8000` so frontend and API calls share the same origin without requiring backend CORS changes.
 
 ```mermaid
-flowchart LR
-    Browser["React + TypeScript SPA<br/>(Vite :5173)"] -->|"/api/v1/* (Vite Proxy)"| API["FastAPI REST API<br/>(Uvicorn :8000)"]
-    API -->|"JWT Auth & RBAC<br/>(PyJWT + Argon2)"| Routers["Routers<br/>/auth, /events, /bookings"]
+graph LR
+    Browser["React + TypeScript SPA (Vite :5173)"] -->|"Vite Proxy (/api/v1)"| API["FastAPI REST API (Uvicorn :8000)"]
+    API -->|"JWT Auth and RBAC (PyJWT + Argon2)"| Routers["API Routers (auth, events, bookings)"]
     Routers -->|"SQLAlchemy ORM"| DB[("PostgreSQL Database")]
 ```
 
@@ -262,22 +262,35 @@ Run from `frontend/`:
 npm run build
 ```
 - Latest verified run: **`tsc -b && vite build` passed with 0 TypeScript errors** (`64` modules bundled).
-- Automated frontend unit/E2E tests (e.g., Vitest/Playwright) are not configured yet. See [docs/TEST_REPORT.md](file:///d:/ticket%20booking/docs/TEST_REPORT.md) for the full report.
+- Automated frontend unit/E2E tests (e.g., Vitest/Playwright) are not configured yet. See [docs/TEST_REPORT.md](docs/TEST_REPORT.md) for the full report.
 
 ---
 
 ## Screenshots
 
-The `screenshots/` directory has been created, and no screenshot image files have been captured yet. Capture and save the following screenshots into `screenshots/` before publishing:
+### Authentication (Login & Registration)
+| Login | Registration |
+| --- | --- |
+| ![Login](screenshots/login.png) | ![Registration](screenshots/Registration.png) |
 
-- [ ] `screenshots/login-and-registration.png` — Login and Registration pages
-- [ ] `screenshots/explore-events.png` — Explore Events Bento grid and filters
-- [ ] `screenshots/event-details.png` — Event Details and ticket quantity card
-- [ ] `screenshots/booking-confirmation.png` — Booking Confirmation receipt
-- [ ] `screenshots/my-bookings.png` — My Bookings table and cancellation modal
-- [ ] `screenshots/admin-overview.png` — Admin Overview KPI cards and capacity alerts
-- [ ] `screenshots/admin-manage-events.png` — Admin Manage Events table, Add Seats, and Delete modals
-- [ ] `screenshots/admin-create-edit-event.png` — Admin Create & Edit Event form
+### Attendee Experience
+#### Explore Events
+![Explore Events](screenshots/event_explorer.png)
+
+#### My Bookings
+![My Bookings](screenshots/my_booking.png)
+
+### Admin Console
+#### Admin Overview
+![Admin Overview](screenshots/Admin_page.png)
+
+#### Manage Events
+![Manage Events](screenshots/manage_event.png)
+
+#### Create & Edit Event
+![Create Event](screenshots/create_event.png)
+
+*(Optional screenshots not yet captured: Event Details and Booking Confirmation.)*
 
 ---
 
