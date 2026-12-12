@@ -13,6 +13,8 @@ from app.core.security import (
     verify_password,
     create_access_token
 )
+from app.core.dependencies import get_current_user
+
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -87,3 +89,11 @@ def login_user(
         "access_token": access_token,
         "token_type": "bearer"
     }
+
+
+
+@router.get("/me", response_model=UserResponse)
+def get_my_profile(
+    current_user: User = Depends(get_current_user)
+):
+    return current_user
