@@ -7,13 +7,16 @@ import os
 
 load_dotenv()
 
+sslmode = os.getenv("DB_SSLMODE")
+
 db_url = URL.create(
     drivername=os.getenv("DRIVERNAME"),
     username=os.getenv("DB_USERNAME"),
     password=os.getenv("DB_PASSWORD"),
     host=os.getenv("DB_HOST"),
     port=int(os.getenv("DB_PORT")),
-    database=os.getenv("DB_NAME")
+    database=os.getenv("DB_NAME"),
+    query={"sslmode": sslmode} if sslmode else {}
 )
 
 engine = create_engine(

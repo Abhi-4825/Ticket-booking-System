@@ -5,7 +5,18 @@ from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
 
-from app.db.database import engine
+import os
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
+from app.db.database import engine as local_engine
+
+database_url = os.getenv("DATABASE_URL")
+
+migration_engine = (
+    create_engine(make_url(database_url), pool_pre_ping=True)
+    if database_url
+    else local_engine
+)
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -61,7 +72,7 @@ def run_migrations_offline() -> None:
 
 
 def run_migrations_online():
-    with engine.connect() as connection:
+    with migration_engine.connect() as connection:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
