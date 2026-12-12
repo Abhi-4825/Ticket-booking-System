@@ -509,17 +509,73 @@ def test_delete_nonexistent_event(client, db_session):
 
     assert response.status_code == 404
 
+def test_admin_can_add_seats(client, db_session):
+    admin = create_user(db_session, "admin")
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+    event = create_event(db_session, "SEATS01", future_date)
+
+    response = client.post(
+        f"/api/v1/events/{event.id}/seats",
+        json={"seats": 50},
+        headers=get_auth_headers(admin)
+    )
+
+    assert response.status_code == 200
+    assert response.json()["total_seats"] == 150
+    assert response.json()["available_seats"] == 150
 
 
+def test_regular_user_cannot_add_seats(client, db_session):
+    user = create_user(db_session, "user")
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+    event = create_event(db_session, "SEATS02", future_date)
+
+    response = client.post(
+        f"/api/v1/events/{event.id}/seats",
+        json={"seats": 50},
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 403
 
 
+def test_unauthenticated_user_cannot_add_seats(client, db_session):
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+    event = create_event(db_session, "SEATS03", future_date)
 
+    response = client.post(
+        f"/api/v1/events/{event.id}/seats",
+        json={"seats": 50}
+    )
 
+    assert response.status_code == 401
 
+@pytest.mark.parametrize("seat_count", [0, -5])
+def test_invalid_seat_count_is_rejected(
+    client, db_session, seat_count
+):
+    admin = create_user(db_session, "admin")
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+    event = create_event(db_session, "SEATS04", future_date)
 
+    response = client.post(
+        f"/api/v1/events/{event.id}/seats",
+        json={"seats": seat_count},
+        headers=get_auth_headers(admin)
+    )
 
+    assert response.status_code == 422
 
+def test_add_seats_to_nonexistent_event(client, db_session):
+    admin = create_user(db_session, "admin")
 
+    response = client.post(
+        "/api/v1/events/99999/seats",
+        json={"seats": 50},
+        headers=get_auth_headers(admin)
+    )
+
+    assert response.status_code == 404
 
 
 
