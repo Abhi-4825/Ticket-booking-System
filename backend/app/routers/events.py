@@ -8,6 +8,7 @@ from app.models.event import Event
 from app.schemas.event import EventCreate, EventResponse
 from app.core.dependencies import get_current_admin
 from datetime import datetime, timezone
+from app.models.booking import Booking
 
 router = APIRouter(prefix="/events", tags=["Events"])
 
@@ -138,3 +139,39 @@ def update_event(
         )
 
     return event
+
+
+
+@router.delete(
+    "/{event_id}",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+def delete_event(
+    event_id: int,
+    db: Session = Depends(get_db),
+    current_admin=Depends(get_current_admin)
+):
+    event = db.query(Event).filter(Event.id == event_id).first()
+
+    if not event:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found"
+        )
+
+    existing_booking = db.query(Booking).filter(
+        Booking.event_id == event_id
+    ).first()
+
+    if existing_booking:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete an event with existing bookings"
+        )
+
+    db.delete(event)
+    db.commit()
+
+    return None
+
+
