@@ -8,6 +8,7 @@ from app.core.security import create_access_token
 from app.models.user import User
 from datetime import datetime, timedelta, timezone
 from app.models.event import Event
+from app.models.booking import Booking
 
 @pytest.fixture
 def client(db_session):
@@ -434,6 +435,141 @@ def test_update_event_with_invalid_data(client, db_session):
     )
 
     assert response.status_code == 422
+
+def test_admin_can_delete_event(client, db_session):
+    admin = create_user(db_session, "admin")
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+    event = create_event(db_session, "DELETE01", future_date)
+
+    response = client.delete(
+        f"/api/v1/events/{event.id}",
+        headers=get_auth_headers(admin)
+    )
+
+    assert response.status_code == 204
+    assert db_session.query(Event).filter(
+        Event.id == event.id
+    ).first() is None
+
+def test_regular_user_cannot_delete_event(client, db_session):
+    user = create_user(db_session, "user")
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+    event = create_event(db_session, "DELETE02", future_date)
+
+    response = client.delete(
+        f"/api/v1/events/{event.id}",
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 403
+
+
+def test_unauthenticated_user_cannot_delete_event(client, db_session):
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+    event = create_event(db_session, "DELETE03", future_date)
+
+    response = client.delete(f"/api/v1/events/{event.id}")
+
+    assert response.status_code == 401
+
+
+def test_cannot_delete_event_with_existing_bookings(client, db_session):
+    admin = create_user(db_session, "admin")
+    user = create_user(db_session, "user")
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+
+    event = create_event(db_session, "DELETE04", future_date)
+
+    booking = Booking(
+        user_id=user.id,
+        event_id=event.id,
+        ticket_count=2,
+        price_at_booking=event.ticket_price,
+        status="CONFIRMED"
+    )
+
+    db_session.add(booking)
+    db_session.commit()
+
+    response = client.delete(
+        f"/api/v1/events/{event.id}",
+        headers=get_auth_headers(admin)
+    )
+
+    assert response.status_code == 409
+
+
+def test_delete_nonexistent_event(client, db_session):
+    admin = create_user(db_session, "admin")
+
+    response = client.delete(
+        "/api/v1/events/99999",
+        headers=get_auth_headers(admin)
+    )
+
+    assert response.status_code == 404
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
