@@ -6,7 +6,8 @@ from app.main import app
 from app.db.database import get_db
 from app.core.security import create_access_token
 from app.models.user import User
-
+from datetime import datetime, timedelta, timezone
+from app.models.event import Event
 
 @pytest.fixture
 def client(db_session):
@@ -152,3 +153,65 @@ def test_event_with_invalid_data_is_rejected(client, db_session):
     )
 
     assert response.status_code == 422
+
+
+def create_event(db_session, event_code, event_date):
+    event = Event(
+        event_code=event_code,
+        name="Test Event",
+        venue="Delhi",
+        category="Technology",
+        event_date=event_date,
+        ticket_price=499.00,
+        total_seats=100,
+        available_seats=100
+    )
+    db_session.add(event)
+    db_session.commit()
+    db_session.refresh(event)
+    return event
+
+def test_list_upcoming_events(client, db_session):
+    future_date = datetime.now(timezone.utc) + timedelta(days=10)
+
+    create_event(db_session, "UPCOMING01", future_date)
+
+    response = client.get("/api/v1/events")
+
+    assert response.status_code == 200
+    assert len(response.json()) == 1
+    assert response.json()[0]["event_code"] == "UPCOMING01"
+
+
+def test_past_events_are_not_listed(client, db_session):
+    past_date = datetime.now(timezone.utc) - timedelta(days=10)
+
+    create_event(db_session, "PAST001", past_date)
+
+    response = client.get("/api/v1/events")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+def test_events_are_ordered_by_date(client, db_session):
+    later_date = datetime.now(timezone.utc) + timedelta(days=20)
+    earlier_date = datetime.now(timezone.utc) + timedelta(days=5)
+
+    create_event(db_session, "LATER001", later_date)
+    create_event(db_session, "EARLIER001", earlier_date)
+
+    response = client.get("/api/v1/events")
+
+    assert response.status_code == 200
+
+    event_codes = [
+        event["event_code"] for event in response.json()
+    ]
+
+    assert event_codes == ["EARLIER001", "LATER001"]
+
+def test_list_events_when_no_events_exist(client):
+    response = client.get("/api/v1/events")
+
+    assert response.status_code == 200
+    assert response.json() == []        
