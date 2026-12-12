@@ -9,6 +9,7 @@ from app.schemas.event import EventCreate, EventResponse
 from app.core.dependencies import get_current_admin
 from datetime import datetime, timezone
 from app.models.booking import Booking
+from app.schemas.seat import AddSeatsRequest
 
 router = APIRouter(prefix="/events", tags=["Events"])
 
@@ -174,4 +175,25 @@ def delete_event(
 
     return None
 
+@router.post("/{event_id}/seats", response_model=EventResponse)
+def add_event_seats(
+    event_id: int,
+    seat_data: AddSeatsRequest,
+    db: Session = Depends(get_db),
+    current_admin=Depends(get_current_admin)
+):
+    event = db.query(Event).filter(Event.id == event_id).first()
 
+    if not event:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found"
+        )
+
+    event.total_seats += seat_data.seats
+    event.available_seats += seat_data.seats
+
+    db.commit()
+    db.refresh(event)
+
+    return event
