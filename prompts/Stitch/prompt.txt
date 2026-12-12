@@ -1,0 +1,173 @@
+# Design a Modern Event Ticket Booking Platform
+
+Design a complete, high-fidelity UI for a modern event ticket booking web application.
+
+## 1. Design Direction
+
+The visual style must follow:
+
+**Minimalism paired with a Bento/Card Grid layout.**
+
+The interface should feel premium, modern, clean, and intuitive — similar to the design quality of Linear, Stripe, and contemporary SaaS dashboards.
+
+Key principles:
+- Minimalist visual language with generous whitespace.
+- Bento-style grid layouts with cards of different sizes.
+- Rounded corners, subtle borders, and soft shadows.
+- Strong typography and clear visual hierarchy.
+- Minimal decorative elements.
+- Consistent spacing and alignment.
+- Smooth, modern, approachable user experience.
+
+Avoid excessive gradients, glassmorphism, unnecessary animations, and overly colorful interfaces.
+
+## 2. Color Palette and Typography
+
+Use a sophisticated light theme.
+
+- Background: Off-white (#F8F9FC).
+- Primary text: Near-black (#171923).
+- Secondary text: Muted gray (#747986).
+- Primary accent: Indigo/Violet (#635BFF).
+- Card background: White (#FFFFFF).
+- Borders: Light gray (#E8EAF0).
+- Success: Soft green.
+- Warning: Muted amber.
+- Error: Soft red.
+
+Typography:
+- Use Inter or a similar modern sans-serif font.
+- Large, bold page headings.
+- Medium-weight card headings.
+- Small, muted supporting text.
+- Clear and readable labels.
+
+## 3. Application Structure
+
+Create a consistent design system with reusable components, buttons, input fields, cards, navigation, badges, and modals.
+
+### A. Authentication Pages
+
+Design:
+- Login page.
+- Registration page.
+
+Use a clean centered authentication card with:
+- Application logo and name.
+- Email and password fields.
+- Appropriate validation/error states.
+- Primary CTA buttons.
+- Navigation between login and registration.
+
+Keep the design simple and professional.
+
+### B. User Dashboard / Explore Events
+
+This is the primary landing page after login.
+
+Include:
+- Sidebar navigation with application logo.
+- Navigation items: Explore Events, My Bookings, Profile.
+- User avatar and account menu.
+- Search bar for finding events.
+- Filter controls for category, date, and price.
+- A welcoming heading such as "Discover your next experience."
+
+Use a Bento grid layout for the main content.
+
+Create visually varied event cards containing:
+- Event cover image.
+- Event name.
+- Date and time.
+- Venue and location.
+- Category badge.
+- Ticket price.
+- Available seats indicator.
+- "View Details" CTA.
+
+Include a featured event card that is larger than the other event cards.
+
+The event grid should feel editorial and visually engaging, not like a generic e-commerce product grid.
+
+### C. Event Details Page
+
+Create a detailed event page with:
+- Large event banner.
+- Event title and category.
+- Date, time, and venue information.
+- Event description.
+- Ticket price.
+- Available seat information.
+- Ticket quantity selector.
+- Booking summary.
+- Prominent "Book Tickets" button.
+
+Make the booking area visually distinct using a card layout.
+
+### D. Booking Confirmation
+
+Create a confirmation screen showing:
+- Successful booking status.
+- Event information.
+- Booking reference.
+- Number of tickets.
+- Total amount.
+- Booking date.
+- Button to view My Bookings.
+
+### E. My Bookings Page
+
+Display the user's booking history using clean cards or a structured table.
+
+Each booking should show:
+- Event name and image.
+- Event date.
+- Booking date.
+- Ticket quantity.
+- Total price.
+- Booking status: Confirmed or Cancelled.
+- Cancellation action for eligible bookings.
+
+Include empty states and confirmation dialogs.
+
+### F. Admin Dashboard
+
+Create a separate admin experience using the same visual design system.
+
+Include:
+- Sidebar: Overview, Manage Events, Create Event.
+- Bento-style statistic cards for total events, total bookings, available seats, and revenue.
+- Recent bookings section.
+- Event management table.
+- Create Event form.
+- Edit Event form.
+- Delete Event confirmation dialog.
+- Add Seats action for existing events.
+
+The admin interface should be information-dense but uncluttered.
+
+## 4. Layout and Responsiveness
+
+- Desktop-first design with a responsive tablet and mobile layout.
+- Sidebar should collapse into a mobile navigation menu.
+- Bento cards should rearrange naturally on smaller screens.
+- Use consistent card spacing and corner radii.
+- Maintain readability and accessibility at all screen sizes.
+
+## 5. Important Design Requirements
+
+- Design all pages as parts of one cohesive application.
+- Maintain consistent navigation and reusable components.
+- Use realistic sample event data and appropriate event photography.
+- Include loading, empty, error, and success states where relevant.
+- Make buttons, filters, forms, and navigation visually clear.
+- Use subtle hover states and clear interaction feedback.
+- Avoid generic template-like designs.
+
+## 6. Final Goal
+
+The final result should look like a polished, production-ready event booking platform that could realistically be used by a startup.
+
+Prioritize usability, visual consistency, minimalism, and a distinctive Bento/Card Grid layout.
+
+Generate the complete set of application screens with a shared design language, not just a single landing page.
