@@ -1170,7 +1170,22 @@ def test_cancellation_updates_booking_only_once(client, db_session):
     assert booking.status == "CANCELLED"
     assert event.available_seats == 100
 
+def test_booking_rejects_fractional_ticket_count(client, db_session):
+    user = create_user(db_session, role="user")
 
+    event = create_event(
+        db_session,
+        "FRACTION001",
+        datetime.now(timezone.utc) + timedelta(days=10)
+    )
+
+    response = client.post(
+        f"/api/v1/events/{event.id}/book",
+        json={"ticket_count": 1.5},
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 422
 
 
 
