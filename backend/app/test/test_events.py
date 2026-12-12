@@ -287,7 +287,7 @@ def test_filter_events_by_price_range(client, db_session):
     assert response.status_code == 200
     assert len(response.json()) == 0
 
-    
+
 def test_search_events_with_no_matching_results(client):
     response = client.get(
         "/api/v1/events",
@@ -296,3 +296,166 @@ def test_search_events_with_no_matching_results(client):
 
     assert response.status_code == 200
     assert response.json() == []        
+
+def test_admin_can_update_event(client, db_session):
+    admin = create_user(db_session, "admin")
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+
+    event = create_event(db_session, "UPDATE01", future_date)
+
+    update_data = {
+        "event_code": "UPDATE01",
+        "name": "Updated Tech Conference",
+        "venue": "Mumbai",
+        "category": "Technology",
+        "event_date": "2027-08-15T10:00:00+05:30",
+        "ticket_price": 799.00,
+        "total_seats": 150,
+        "available_seats": 150
+    }
+
+    response = client.put(
+        f"/api/v1/events/{event.id}",
+        json=update_data,
+        headers=get_auth_headers(admin)
+    )
+
+    assert response.status_code == 200
+    assert response.json()["name"] == "Updated Tech Conference"
+    assert response.json()["venue"] == "Mumbai"
+    assert float(response.json()["ticket_price"]) == 799.00
+
+def test_regular_user_cannot_update_event(client, db_session):
+    user = create_user(db_session, "user")
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+
+    event = create_event(db_session, "UPDATE02", future_date)
+
+    update_data = {
+        "event_code": "UPDATE02",
+        "name": "Updated Event",
+        "venue": "Mumbai",
+        "category": "Technology",
+        "event_date": "2027-08-15T10:00:00+05:30",
+        "ticket_price": 799.00,
+        "total_seats": 150,
+        "available_seats": 150
+    }
+
+    response = client.put(
+        f"/api/v1/events/{event.id}",
+        json=update_data,
+        headers=get_auth_headers(user)
+    )
+
+    assert response.status_code == 403
+
+def test_unauthenticated_user_cannot_update_event(client, db_session):
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+    event = create_event(db_session, "UPDATE03", future_date)
+
+    response = client.put(
+        f"/api/v1/events/{event.id}",
+        json={}
+    )
+
+    assert response.status_code == 401
+
+def test_update_nonexistent_event(client, db_session):
+    admin = create_user(db_session, "admin")
+
+    update_data = {
+        "event_code": "UPDATE04",
+        "name": "Updated Event",
+        "venue": "Mumbai",
+        "category": "Technology",
+        "event_date": "2027-08-15T10:00:00+05:30",
+        "ticket_price": 799.00,
+        "total_seats": 150,
+        "available_seats": 150
+    }
+
+    response = client.put(
+        "/api/v1/events/99999",
+        json=update_data,
+        headers=get_auth_headers(admin)
+    )
+
+    assert response.status_code == 404
+
+def test_update_event_with_duplicate_code(client, db_session):
+    admin = create_user(db_session, "admin")
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+
+    event1 = create_event(db_session, "DUPLICATE10", future_date)
+    create_event(db_session, "DUPLICATE20", future_date)
+
+    update_data = {
+        "event_code": "DUPLICATE20",
+        "name": "Updated Event",
+        "venue": "Mumbai",
+        "category": "Technology",
+        "event_date": "2027-08-15T10:00:00+05:30",
+        "ticket_price": 799.00,
+        "total_seats": 150,
+        "available_seats": 150
+    }
+
+    response = client.put(
+        f"/api/v1/events/{event1.id}",
+        json=update_data,
+        headers=get_auth_headers(admin)
+    )
+
+    assert response.status_code == 409
+
+
+def test_update_event_with_invalid_data(client, db_session):
+    admin = create_user(db_session, "admin")
+    future_date = datetime.now(timezone.utc) + timedelta(days=20)
+
+    event = create_event(db_session, "INVALIDUPDATE01", future_date)
+
+    update_data = {
+        "event_code": "INVALIDUPDATE01",
+        "name": "Updated Event",
+        "venue": "Mumbai",
+        "category": "Technology",
+        "event_date": "2027-08-15T10:00:00+05:30",
+        "ticket_price": -100,
+        "total_seats": 150,
+        "available_seats": 150
+    }
+
+    response = client.put(
+        f"/api/v1/events/{event.id}",
+        json=update_data,
+        headers=get_auth_headers(admin)
+    )
+
+    assert response.status_code == 422
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
