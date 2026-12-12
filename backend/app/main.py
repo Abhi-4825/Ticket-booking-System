@@ -1,4 +1,5 @@
 from fastapi import FastAPI, APIRouter
+from app.routers.auth import router as auth_router
 
 app = FastAPI(
     title="Event Ticket Booking System",
@@ -6,7 +7,9 @@ app = FastAPI(
     version="1.0.0"
 )
 
+
 router = APIRouter(prefix="/api/v1")
+
 
 
 @router.get("/health")
@@ -15,3 +18,4 @@ def health_check():
 
 
 app.include_router(router)
+app.include_router(auth_router, prefix="/api/v1")
