@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import { AdminEventFormPage } from './pages/AdminEventFormPage';
 import { AdminManageEventsPage } from './pages/AdminManageEventsPage';
 import { AdminOverviewPage } from './pages/AdminOverviewPage';
+import { BookingConfirmationPage } from './pages/BookingConfirmationPage';
 import { EventDetailsPage } from './pages/EventDetailsPage';
 import { ExploreEventsPage } from './pages/ExploreEventsPage';
 import { LoginPage } from './pages/LoginPage';
@@ -46,6 +47,14 @@ export function App() {
             element={
               <ProtectedRoute>
                 <EventDetailsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/booking-confirmation/:bookingId"
+            element={
+              <ProtectedRoute>
+                <BookingConfirmationPage />
               </ProtectedRoute>
             }
           />

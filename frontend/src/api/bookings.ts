@@ -10,3 +10,14 @@ export async function bookEvent(
     body: JSON.stringify(payload),
   });
 }
+
+export async function getMyBookings(): Promise<BookingResponse[]> {
+  return apiRequest<BookingResponse[]>('/bookings/me', {
+    method: 'GET',
+  });
+}
+
+export async function getMyBookingById(bookingId: number): Promise<BookingResponse | null> {
+  const bookings = await getMyBookings();
+  return bookings.find((b) => b.id === bookingId) ?? null;
+}

@@ -5,7 +5,6 @@ import { ApiError } from '../api/client';
 import { getEventById } from '../api/events';
 import { AppShell } from '../components/AppShell';
 import { useAuth } from '../context/AuthContext';
-import type { BookingResponse } from '../types/booking';
 import type { EventItem } from '../types/event';
 
 const CATEGORY_ICONS: Record<string, string> = {
@@ -67,7 +66,6 @@ export function EventDetailsPage() {
   const [quantity, setQuantity] = useState(1);
   const [isBooking, setIsBooking] = useState(false);
   const [bookingError, setBookingError] = useState<string | null>(null);
-  const [confirmedBooking, setConfirmedBooking] = useState<BookingResponse | null>(null);
 
   const loadEvent = useCallback(async () => {
     if (!isValidId) {
@@ -133,12 +131,12 @@ export function EventDetailsPage() {
 
     try {
       const booking = await bookEvent(event.id, { ticket_count: quantity });
-      setConfirmedBooking(booking);
-      setEvent((prev) => {
-        if (!prev) return prev;
-        const nextSeats = Math.max(0, prev.available_seats - booking.ticket_count);
-        setQuantity(nextSeats > 0 ? 1 : 0);
-        return { ...prev, available_seats: nextSeats };
+      const updatedEvent = {
+        ...event,
+        available_seats: Math.max(0, event.available_seats - booking.ticket_count),
+      };
+      navigate(`/booking-confirmation/${booking.id}`, {
+        state: { booking, event: updatedEvent },
       });
     } catch (err) {
       if (err instanceof ApiError) {
@@ -341,132 +339,87 @@ export function EventDetailsPage() {
                 </span>
               </header>
 
-              {confirmedBooking ? (
-                <div className="flex flex-col gap-4">
-                  <div
-                    role="status"
-                    className="p-4 rounded-md bg-light-success-container text-light-on-success-container border border-light-success/20 flex flex-col gap-2"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                        check_circle
-                      </span>
-                      <span className="font-title text-title-sm">Booking Confirmed</span>
-                    </div>
-                    <p className="font-body text-body-sm">
-                      Booking <span className="font-mono">#{confirmedBooking.id}</span> ·{' '}
-                      {confirmedBooking.ticket_count}{' '}
-                      {confirmedBooking.ticket_count === 1 ? 'ticket' : 'tickets'} at{' '}
-                      {formatCurrency(confirmedBooking.price_at_booking)} each.
-                    </p>
-                    <p className="font-label text-label-md tabular-nums">
-                      Total: {formatCurrency(Number(confirmedBooking.price_at_booking) * confirmedBooking.ticket_count)} · Status: {confirmedBooking.status}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-col gap-2.5">
-                    <Link
-                      to="/bookings"
-                      className="w-full inline-flex items-center justify-center px-5 py-2.5 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container transition-colors duration-state-change font-label text-label-lg"
-                    >
-                      View My Bookings
-                    </Link>
-                    {!isSoldOut && (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmedBooking(null)}
-                        className="w-full inline-flex items-center justify-center px-4 py-2 rounded border border-light-outline-variant bg-light-surface-container-lowest text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change font-label text-label-md cursor-pointer"
-                      >
-                        Book more tickets
-                      </button>
-                    )}
-                  </div>
+              {bookingError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 p-3.5 rounded bg-light-error-container text-light-on-error-container border border-light-error/20"
+                >
+                  <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">
+                    error
+                  </span>
+                  <p className="font-body text-body-sm">{bookingError}</p>
                 </div>
-              ) : (
-                <>
-                  {bookingError && (
-                    <div
-                      role="alert"
-                      className="flex items-start gap-2.5 p-3.5 rounded bg-light-error-container text-light-on-error-container border border-light-error/20"
-                    >
-                      <span className="material-symbols-outlined text-[18px] shrink-0 mt-0.5" aria-hidden="true">
-                        error
-                      </span>
-                      <p className="font-body text-body-sm">{bookingError}</p>
-                    </div>
-                  )}
+              )}
 
-                  {/* Quantity Selector */}
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex flex-col">
-                      <span className="font-title text-title-sm text-light-on-surface">Tickets</span>
-                      <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                        {isSoldOut ? 'No seats remaining' : `Up to ${event.available_seats} available`}
-                      </span>
-                    </div>
-                    <div className="inline-flex items-center border border-light-outline-variant rounded bg-light-surface-container-lowest">
-                      <button
-                        type="button"
-                        onClick={handleDecrement}
-                        disabled={isSoldOut || isBooking || quantity <= 1}
-                        aria-label="Decrease ticket quantity"
-                        className="w-9 h-9 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                          remove
-                        </span>
-                      </button>
-                      <span
-                        aria-live="polite"
-                        className="w-10 text-center font-title text-title-sm text-light-on-surface tabular-nums"
-                      >
-                        {quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleIncrement}
-                        disabled={isSoldOut || isBooking || quantity >= event.available_seats}
-                        aria-label="Increase ticket quantity"
-                        className="w-9 h-9 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      >
-                        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                          add
-                        </span>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Booking Summary */}
-                  <div className="p-4 rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-2.5">
-                    <div className="flex items-center justify-between">
-                      <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
-                        {quantity} × {formatCurrency(event.ticket_price)}
-                      </span>
-                      <span className="font-body text-body-sm text-light-on-surface tabular-nums">
-                        {formatCurrency(totalAmount)}
-                      </span>
-                    </div>
-                    <div className="pt-2.5 border-t border-light-outline-variant flex items-center justify-between">
-                      <span className="font-title text-title-sm text-light-on-surface">Total</span>
-                      <span className="font-title text-title-lg text-light-on-surface tabular-nums">
-                        {formatCurrency(totalAmount)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Prominent Book Tickets CTA */}
+              {/* Quantity Selector */}
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex flex-col">
+                  <span className="font-title text-title-sm text-light-on-surface">Tickets</span>
+                  <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                    {isSoldOut ? 'No seats remaining' : `Up to ${event.available_seats} available`}
+                  </span>
+                </div>
+                <div className="inline-flex items-center border border-light-outline-variant rounded bg-light-surface-container-lowest">
                   <button
                     type="button"
-                    onClick={() => void handleBookTickets()}
-                    disabled={isSoldOut || isBooking}
-                    className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    onClick={handleDecrement}
+                    disabled={isSoldOut || isBooking || quantity <= 1}
+                    aria-label="Decrease ticket quantity"
+                    className="w-9 h-9 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                   >
-                    <span className="font-label text-label-lg">
-                      {isSoldOut ? 'Sold Out' : isBooking ? 'Booking...' : 'Book Tickets'}
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      remove
                     </span>
                   </button>
-                </>
-              )}
+                  <span
+                    aria-live="polite"
+                    className="w-10 text-center font-title text-title-sm text-light-on-surface tabular-nums"
+                  >
+                    {quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleIncrement}
+                    disabled={isSoldOut || isBooking || quantity >= event.available_seats}
+                    aria-label="Increase ticket quantity"
+                    className="w-9 h-9 flex items-center justify-center text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      add
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Booking Summary */}
+              <div className="p-4 rounded-md bg-light-surface-container-low border border-light-outline-variant flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                    {quantity} × {formatCurrency(event.ticket_price)}
+                  </span>
+                  <span className="font-body text-body-sm text-light-on-surface tabular-nums">
+                    {formatCurrency(totalAmount)}
+                  </span>
+                </div>
+                <div className="pt-2.5 border-t border-light-outline-variant flex items-center justify-between">
+                  <span className="font-title text-title-sm text-light-on-surface">Total</span>
+                  <span className="font-title text-title-lg text-light-on-surface tabular-nums">
+                    {formatCurrency(totalAmount)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Prominent Book Tickets CTA */}
+              <button
+                type="button"
+                onClick={() => void handleBookTickets()}
+                disabled={isSoldOut || isBooking}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <span className="font-label text-label-lg">
+                  {isSoldOut ? 'Sold Out' : isBooking ? 'Booking...' : 'Book Tickets'}
+                </span>
+              </button>
             </aside>
           </div>
         </>
